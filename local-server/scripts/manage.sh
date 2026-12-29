@@ -38,6 +38,14 @@ compose() {
   docker --context "${DOCKER_CONTEXT}" compose -f "${COMPOSE_FILE}" "$@"
 }
 
+# Non-start commands (status, stop, logs, delete) don't need real MySQL creds,
+# but docker-compose.yml marks MYSQL_EXPORTER_PASSWORD as required.
+ensure_interpolation_env() {
+  if [[ -z "${MYSQL_EXPORTER_PASSWORD:-}" ]]; then
+    export MYSQL_EXPORTER_PASSWORD="unused-for-non-start-command"
+  fi
+}
+
 load_mysql_credentials() {
   # Keep explicit env var or .env value if already provided
   if [[ -z "${MYSQL_EXPORTER_PASSWORD:-}" ]]; then
@@ -152,23 +160,27 @@ cmd_start() {
 
 cmd_stop() {
   require_docker
+  ensure_interpolation_env
   compose stop
   echo "Containers stopped (data and containers preserved)."
 }
 
 cmd_restart() {
   require_docker
+  load_mysql_credentials
   compose restart
   echo "Containers restarted."
 }
 
 cmd_status() {
   require_docker
+  ensure_interpolation_env
   compose ps
 }
 
 cmd_logs() {
   require_docker
+  ensure_interpolation_env
   if [[ $# -gt 0 ]]; then
     compose logs -f "$1"
   else
@@ -210,6 +222,7 @@ cmd_delete() {
     fi
   fi
 
+  ensure_interpolation_env
   if [[ "${remove_volumes}" == true ]]; then
     compose down -v
     echo "Containers and data volumes deleted."

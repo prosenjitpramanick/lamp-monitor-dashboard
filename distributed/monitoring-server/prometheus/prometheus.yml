@@ -1,0 +1,50 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - 127.0.0.1:9090
+
+  # Replace 10.0.1.10 with your Apache server private IP(s)
+  - job_name: apache
+    static_configs:
+      - targets:
+          - 10.0.1.10:9117
+        labels:
+          service: apache
+          env: production
+
+  # Replace 10.0.1.20 with your MySQL server private IP(s)
+  - job_name: mysql
+    static_configs:
+      - targets:
+          - 10.0.1.20:9104
+        labels:
+          service: mysql
+          env: production
+
+  # Host-level metrics (CPU, RAM, disk, network) for all three servers
+  - job_name: node
+    static_configs:
+      - targets:
+          - 10.0.1.10:9100
+        labels:
+          role: apache
+          env: production
+      - targets:
+          - 10.0.1.20:9100
+        labels:
+          role: mysql
+          env: production
+      - targets:
+          - node-exporter:9100
+        labels:
+          role: monitoring
+          env: production

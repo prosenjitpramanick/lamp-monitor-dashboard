@@ -1,0 +1,88 @@
+groups:
+  - name: apache_alerts
+    rules:
+      - alert: ApacheDown
+        expr: apache_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: apache
+        annotations:
+          summary: "Apache instance {{ $labels.instance }} is down"
+          description: "apache_exporter failed to scrape Apache mod_status for more than 1 minute."
+
+      - alert: ApacheHighWorkerUtilization
+        expr: |
+          100 * sum by (instance) (apache_workers{state="busy"})
+            / clamp_min(sum by (instance) (apache_workers), 1) > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: apache
+        annotations:
+          summary: "Apache worker utilization high on {{ $labels.instance }}"
+          description: "Busy workers have exceeded 85% for 5 minutes (current: {{ printf \"%.1f\" $value }}%)."
+
+  - name: mysql_alerts
+    rules:
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: mysql
+        annotations:
+          summary: "MySQL instance {{ $labels.instance }} is down"
+          description: "mysqld_exporter failed to scrape MySQL for more than 1 minute."
+
+      - alert: MySQLHighConnections
+        expr: |
+          100 * mysql_global_status_threads_connected
+            / clamp_min(mysql_global_variables_max_connections, 1) > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: mysql
+        annotations:
+          summary: "MySQL connection usage high on {{ $labels.instance }}"
+          description: "Connected threads exceed 80% of max_connections for 5 minutes (current: {{ printf \"%.1f\" $value }}%)."
+
+      - alert: MySQLSlowQueriesSpike
+        expr: rate(mysql_global_status_slow_queries[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: mysql
+        annotations:
+          summary: "MySQL slow queries spiking on {{ $labels.instance }}"
+          description: "Slow query rate is {{ printf \"%.2f\" $value }} queries/s over the last 5 minutes."
+
+      - alert: MySQLBufferPoolLowHitRatio
+        expr: |
+          (
+            100 * (
+              1 - (
+                rate(mysql_global_status_innodb_buffer_pool_reads[5m])
+                  / clamp_min(rate(mysql_global_status_innodb_buffer_pool_read_requests[5m]), 0.001)
+              )
+            ) < 95
+          )
+          and (rate(mysql_global_status_innodb_buffer_pool_read_requests[5m]) > 10)
+        for: 10m
+        labels:
+          severity: warning
+          service: mysql
+        annotations:
+          summary: "MySQL InnoDB buffer pool hit ratio low on {{ $labels.instance }}"
+          description: "Buffer pool hit ratio has been below 95% for 10 minutes (current: {{ printf \"%.2f\" $value }}%)."
+
+  - name: host_alerts
+    rules:
+      - alert: HostExporterDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host exporter down on {{ $labels.instance }} ({{ $labels.role }})"
+          description: "Prometheus cannot scrape node_exporter on {{ $labels.instance }} for more than 2 minutes."

@@ -1,3 +1,5 @@
+name: apache-mysql
+
 services:
   apache-exporter:
     image: lusotycoon/apache-exporter:latest

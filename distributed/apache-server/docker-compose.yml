@@ -1,0 +1,28 @@
+services:
+  apache-exporter:
+    image: lusotycoon/apache-exporter:latest
+    container_name: apache-exporter
+    restart: unless-stopped
+    network_mode: host
+    command:
+      # Apache stays bound to localhost / "Require local"
+      - --scrape_uri=${APACHE_STATUS_URI:-http://127.0.0.1/server-status?auto}
+      # Restrict BIND_IP to this server's private IP (e.g. 10.0.1.10) + firewall rule
+      - --web.listen-address=${BIND_IP:-0.0.0.0}:${APACHE_EXPORTER_PORT:-9117}
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+      - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+      - --web.listen-address=${BIND_IP:-0.0.0.0}:${NODE_EXPORTER_PORT:-9100}
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
