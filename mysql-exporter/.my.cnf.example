@@ -1,0 +1,5 @@
+# Copy this file to mysql-exporter/.my.cnf and replace the password.
+# Match the user created by scripts/setup-mysql-exporter.sql.
+[client]
+user = exporter
+password = CHANGE_ME_STRONG_PASSWORD
